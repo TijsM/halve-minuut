@@ -1,0 +1,17 @@
+{
+  "name": "Halve Minuut",
+  "short_name": "Halve Minuut",
+  "description": "Vijf woorden, dertig seconden. Het omschrijfspel voor Nederlanders en Belgen samen.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d3b34",
+  "theme_color": "#0d3b34",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
