@@ -14,28 +14,39 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/sofia-xcond.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="app"></main>
+<noscript>Zet JavaScript aan om te spelen.</noscript>
 <div id="live" class="sr" aria-live="assertive"></div>
 
 <dialog id="regels" aria-labelledby="regels-titel">
   <h2 id="regels-titel" tabindex="-1" autofocus>Zo speel je</h2>
   <ol>
     <li>Maak teams van minstens twee spelers. Eén iemand van het team dat aan de beurt is, neemt de telefoon.</li>
-    <li>Gooi de dobbelsteen. Je gooit 0, 1 of 2: zoveel punten gaan er straks van je score af.</li>
+    <li>Gooi de dobbelsteen: veeg, tik of schud. Je gooit 0 (een ring), 1 of 2: zoveel punten gaan er straks van je score af.</li>
     <li>Start de tijd en omschrijf de vijf woorden, in willekeurige volgorde. Tik een woord aan zodra je team het raadt.</li>
     <li>Niet toegestaan: (een deel van) het woord zelf zeggen, vertalen, spellen, rijmen of wijzen.</li>
     <li>Na 30 seconden kun je de kaart nog verbeteren. Elk goed woord is een punt, min de dobbelsteen. Je zakt nooit terug.</li>
     <li>Haalt een team de eindstreep, dan speelt iedereen de ronde nog uit. De hoogste score wint. Bij gelijkspel volgt een extra ronde.</li>
   </ol>
-  <h3>Op je beginscherm zetten</h3>
-  <p>iPhone: open deze pagina in Safari, tik op Deel en kies ‘Zet op beginscherm’. Android: open het menu van Chrome en kies ‘App installeren’. Daarna werkt het spel ook zonder internet.</p>
   <form method="dialog"><button class="knop">Sluiten</button></form>
 </dialog>
 
-<script src="woorden.js"></script>
-<script src="app.js"></script>
+<dialog id="installatie" aria-labelledby="installatie-titel">
+  <h2 id="installatie-titel" tabindex="-1" autofocus>Op je telefoon zetten</h2>
+  <h3>iPhone en iPad</h3>
+  <p>Open deze pagina in Safari, tik op Deel en kies ‘Zet op beginscherm’.</p>
+  <h3>Android</h3>
+  <p>Open het menu van Chrome en kies ‘App installeren’.</p>
+  <h3>Computer</h3>
+  <p>Klik in Chrome of Edge op het installatie-icoon in de adresbalk. In Safari: Archief, ‘Voeg toe aan Dock’.</p>
+  <form method="dialog"><button class="knop">Sluiten</button></form>
+</dialog>
+
+<script src="woorden.js?v=2"></script>
+<script src="dobbelsteen.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

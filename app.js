@@ -15,6 +15,13 @@ let spel = haal('spel', null);
 let gezien = new Set(haal('gezien', []));
 let thuis = !spel || spel.fase !== 'speel';   // na herladen midden in een beurt meteen verder
 
+// Schudden om te gooien. iOS vraagt daar toestemming voor, dus daar staat het standaard uit.
+const vraagBeweging = window.DeviceMotionEvent?.requestPermission?.bind(DeviceMotionEvent);
+const kanSchudden = 'DeviceMotionEvent' in window && navigator.maxTouchPoints > 0;
+inst.schud ??= !(vraagBeweging && 'standalone' in navigator);
+const schudt = () => kanSchudden && inst.schud;
+const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+
 const bewaarInst = () => bewaar('instellingen', inst);
 const bewaarSpel = () => bewaar('spel', spel);
 
@@ -62,6 +69,18 @@ async function houdWakker() {
   try { wakker = await navigator.wakeLock.request('screen'); } catch {}
 }
 document.addEventListener('visibilitychange', houdWakker);
+document.addEventListener('pointerup', wekAudio);
+function bons(kracht) {
+  const v = Math.min(1, kracht);
+  toon(130 + Math.random() * 70, .07, 'triangle', .08 + v * .4);
+  toon(700 + Math.random() * 500, .025, 'square', .02 + v * .07);
+  if (v > .25) navigator.vibrate?.(Math.round(6 + v * 18));
+}
+addEventListener('devicemotion', e => {
+  if (thuis || !schudt() || spel?.fase !== 'beurt' || spel.worp !== null || !dobbel) return;
+  const a = e.acceleration;
+  if (a?.x != null && Math.hypot(a.x, a.y, a.z) > 14) dobbel.gooi(a.x * 70, -a.y * 70);
+});
 
 /* ---------- tekenen ---------- */
 const app = document.getElementById('app');
@@ -89,7 +108,7 @@ function banen(vorige) {
   const deel = s => Math.min(100, s / spel.doel * 100) + '%';
   return `<div class="banen">${spel.teams.map((t, i) => {
     const tekst = `<span>${esc(t.naam)}</span><b>${t.score}</b>`;
-    return `<div class="baan" style="--kleur:${spel.fase === 'einde' && i === spel.winnaar ? '#f3fbf7' : t.kleur}"><div>${tekst}</div>
+    return `<div class="baan" style="--kleur:${i === (spel.fase === 'einde' ? spel.winnaar : spel.beurt) ? '#f3fbf7' : t.kleur}"><div>${tekst}</div>
       <div class="vul" aria-hidden="true" data-deel="${deel(t.score)}" style="--deel:${deel(vorige?.[i] ?? t.score)}">${tekst}</div></div>`;
   }).join('')}</div>`;
 }
@@ -97,14 +116,19 @@ function banen(vorige) {
 function teken(vorige) {
   const fase = thuis ? 'thuis' : spel.fase;
   const team = !thuis && (fase === 'einde' ? spel.teams[spel.winnaar] : spel.teams[spel.beurt]);
-  const vol = fase === 'speel' || fase === 'nakijken' || fase === 'einde';
+  const vol = fase !== 'thuis';
   document.body.className = vol ? 'vol' : '';
   document.body.style.setProperty('--kleur', vol ? team.kleur : '');
   document.querySelector('meta[name=theme-color]').content = vol ? team.kleur : '#0d3b34';
-  app.className = fase === 'speel' || fase === 'nakijken' ? 'speel' : '';
+  app.className = fase === 'speel' || fase === 'nakijken' ? 'speel' : fase;
+  dobbel?.stop(); dobbel = null;
   app.innerHTML = { thuis: tekenThuis, beurt: tekenBeurt, speel: tekenKaart, nakijken: tekenKaart, einde: tekenEinde }[fase](team, vorige);
   if (vorige) requestAnimationFrame(() => requestAnimationFrame(() =>
     app.querySelectorAll('.vul').forEach(v => v.style.setProperty('--deel', v.dataset.deel))));
+  if (fase === 'beurt' && spel.steen) dobbel = Steen.maak(document.getElementById('tafel'), {
+    waarde: spel.worp, rustig: rustig.matches, opTik: bons, opWorp: naWorp,
+    opGooi() { app.querySelector('[data-doe=gooi]').disabled = true; }
+  });
   if (fase === 'speel') loop();
   if (fase === 'nakijken') zetSom();
   houdWakker();
@@ -114,6 +138,7 @@ function tekenThuis() {
   const aan = CATEGORIEEN.length - inst.uit.length;
   const bezig = spel && spel.fase !== 'einde';
   return `
+  ${nieuweVersie ? '<button class="melding" data-doe="vernieuw"><span>Er is een nieuwe versie</span><b>Vernieuwen</b></button>' : ''}
   <header class="titel"><h1>Halve<br>Minuut</h1>${wijzer(false)}</header>
   <section>
     <ul class="banden">${inst.teams.map((t, i) => `
@@ -127,6 +152,7 @@ function tekenThuis() {
     <div class="optie"><span>Spelen tot</span><span class="keuze">${[15, 30, 45].map(n =>
       `<button data-doe="doel" data-i="${n}" aria-pressed="${inst.doel === n}" aria-label="${n} punten">${n}</button>`).join('')}</span></div>
     <label class="optie"><span>Dobbelsteen<small>Trekt 0, 1 of 2 punten af</small></span><input type="checkbox" role="switch" data-zet="steen" ${inst.steen ? 'checked' : ''}></label>
+    ${kanSchudden ? `<label class="optie"><span>Schudden om te gooien</span><input type="checkbox" role="switch" data-zet="schud" ${inst.schud ? 'checked' : ''}></label>` : ''}
     <label class="optie"><span>Geluid</span><input type="checkbox" role="switch" data-zet="geluid" ${inst.geluid ? 'checked' : ''}></label>
     <details ${tekenThuis.open ? 'open' : ''}><summary class="optie"><span>Categorieën</span><span>${aan === CATEGORIEEN.length ? 'Alle' : aan + ' van ' + CATEGORIEEN.length}</span></summary>
       <div class="chips">${CATEGORIEEN.map(c =>
@@ -136,24 +162,39 @@ function tekenThuis() {
   <footer class="onder">
     ${bezig ? '<button class="knop" data-doe="verder">Verder met vorig spel</button>' : ''}
     <button class="knop ${bezig ? 'stil' : ''}" data-doe="start">Nieuw spel starten</button>
-    <div class="rij"><button class="link" data-doe="regels">Spelregels</button>${installeer ? '<button class="link" data-doe="installeer">App installeren</button>' : ''}</div>
+    <div class="rij"><button class="link" data-doe="regels">Spelregels</button>${alsApp.matches || navigator.standalone ? '' : '<button class="link" data-doe="installeer">App installeren</button>'}</div>
+    <p class="status">${offlineKlaar ? 'Klaar voor gebruik zonder internet' : ''}</p>
   </footer>`;
 }
 
 function tekenBeurt(team, vorige) {
-  const w = spel.worp;
-  const uitleg = !spel.steen ? 'Vijf woorden, dertig seconden. Elk goed woord is een punt.'
-    : w === null ? 'Gooi eerst de dobbelsteen. Wat je gooit, gaat van je score af.'
-    : w === 0 ? 'Geen aftrek. Elk goed woord telt.' : `${punten(w)} aftrek deze beurt.`;
   return `
   <div class="kop"><span>Ronde ${spel.ronde}, tot ${spel.doel} punten</span><button class="link" data-doe="menu">Menu</button></div>
   ${banen(vorige)}
-  <section class="beurt" style="--kleur:${team.kleur}">
-    <h2>${esc(team.naam)} is aan de beurt</h2>
-    <div class="worp">${spel.steen ? `<div class="steen" id="steen">${w ?? '?'}</div>` : ''}<p id="uitleg">${uitleg}</p></div>
-    ${w === null ? '<button class="knop" data-doe="gooi">Gooi de dobbelsteen</button>'
-      : '<p>Alleen wie uitlegt, kijkt op het scherm.</p><button class="knop" data-doe="speel">Start de tijd</button>'}
-  </section>`;
+  <h2>${esc(team.naam)} is aan de beurt</h2>
+  ${spel.steen ? '<div class="tafel" id="tafel"></div>' : ''}
+  <div class="uitslag" id="uitslag">${tekenUitslag()}</div>`;
+}
+
+function tekenUitslag() {
+  const w = spel.worp;
+  if (w === null) return `<p>${schudt() ? 'Veeg, tik of schud met je telefoon.' : 'Veeg over het scherm of tik.'} Wat je gooit, gaat van je score af.</p>
+    <button class="knop" data-doe="gooi">Gooi de dobbelsteen</button>`;
+  return `${spel.steen ? `<strong>${w ? punten(w) + ' aftrek' : 'Geen aftrek!'}</strong>` : ''}
+    <p>Vijf woorden, dertig seconden. Alleen wie uitlegt, kijkt op het scherm.</p>
+    <button class="knop" data-doe="speel">Start de tijd</button>`;
+}
+
+let dobbel = null;
+function naWorp(w) {
+  spel.worp = w; bewaarSpel();
+  const vak = document.getElementById('uitslag');
+  vak.innerHTML = tekenUitslag(); vak.classList.add('nieuw');
+  // even wachten, zodat doortikken niet meteen de tijd start
+  const knop = vak.querySelector('.knop'); knop.disabled = true; setTimeout(() => { knop.disabled = false; }, 500);
+  document.getElementById('live').textContent = `Je gooit ${w}`;
+  const klank = [[523, 659, 784], [440, 440], [330, 247]][w];
+  klank.forEach((hz, i) => setTimeout(() => toon(hz, .22, 'triangle', .25), 60 + i * 110));
 }
 
 function tekenKaart() {
@@ -219,27 +260,23 @@ const acties = {
     bewaarInst(); teken();
   },
   regels() { document.getElementById('regels').showModal(); },
-  async installeer() { const vraag = installeer; installeer = null; await vraag.prompt(); teken(); },
+  async installeer() {
+    if (!installeer) return document.getElementById('installatie').showModal();
+    const vraag = installeer; installeer = null; await vraag.prompt(); if (thuis) teken();
+  },
+  vernieuw() { location.reload(); },
   menu() { thuis = true; teken(); scrollTo(0, 0); },
-  verder() { thuis = false; teken(); scrollTo(0, 0); },
+  verder() { if (inst.schud) vraagBeweging?.().catch(() => {}); thuis = false; teken(); scrollTo(0, 0); },
   start() {
+    if (inst.schud) vraagBeweging?.().catch(() => {});
+    navigator.storage?.persist?.().catch(() => {});
     spel = {
       doel: inst.doel, steen: inst.steen, fase: 'beurt', beurt: 0, ronde: 1, worp: inst.steen ? null : 0, kaart: null, eind: 0,
       teams: inst.teams.map((t, i) => ({ naam: t.naam.trim() || 'Team ' + (i + 1), kleur: t.kleur, score: 0 }))
     };
     thuis = false; bewaarSpel(); teken(); scrollTo(0, 0);
   },
-  gooi(_, knop) {
-    knop.disabled = true;
-    const worp = Math.floor(Math.random() * 3), steen = document.getElementById('steen');
-    steen.classList.add('rolt');
-    let n = 0;
-    const t = setInterval(() => { steen.textContent = n++ % 3; toon(300 + n * 30, .04, 'triangle', .2); }, 90);
-    setTimeout(() => {
-      clearInterval(t);
-      spel.worp = worp; bewaarSpel(); if (!thuis) teken();
-    }, 700);
-  },
+  gooi() { dobbel?.gooi(); },
   speel() {
     spel.kaart = trekKaart(); spel.fase = 'speel'; spel.eind = Date.now() + SECONDEN * 1000;
     laatste = null; document.getElementById('live').textContent = '';
@@ -279,15 +316,34 @@ app.addEventListener('input', e => {
   const { naam, zet } = e.target.dataset;
   if (naam !== undefined) inst.teams[naam].naam = e.target.value;
   if (zet) inst[zet] = e.target.checked;
+  if (zet === 'schud' && inst.schud) vraagBeweging?.().catch(() => 'denied').then(antwoord => {
+    if (antwoord !== 'granted') { inst.schud = false; bewaarInst(); if (thuis) teken(); }
+  });
   bewaarInst();
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.naam) e.target.blur(); });
 app.addEventListener('toggle', e => { if (e.target.matches('details')) tekenThuis.open = e.target.open; }, true);
 
 /* ---------- PWA ---------- */
-let installeer = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installeer = e; if (thuis && document.activeElement?.tagName !== 'INPUT') teken(); });
-addEventListener('appinstalled', () => { installeer = null; if (thuis) teken(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+var installeer = null, offlineKlaar = false, nieuweVersie = false;
+var alsApp = matchMedia('(display-mode: standalone)');
+// Startscherm bijwerken, maar nooit terwijl iemand een naam typt.
+function ververs() { if (thuis && document.activeElement?.tagName !== 'INPUT') teken(); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installeer = e; });
+addEventListener('appinstalled', () => { installeer = null; ververs(); });
+alsApp.addEventListener('change', ververs);
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, hadAl = !!sw.controller;
+  const meld = () => { nieuweVersie = true; ververs(); };
+  sw.addEventListener('message', e => { if (e.data === 'nieuwe-versie') meld(); });
+  sw.addEventListener('controllerchange', () => { if (hadAl) meld(); });
+  sw.register('sw.js').catch(() => {});
+  sw.ready.then(() => { offlineKlaar = true; ververs(); });
+}
 
-teken();
+// Snelkoppelingen op het app-icoon
+const keuze = new URLSearchParams(location.search);
+if (keuze.size) history.replaceState(null, '', location.pathname);
+if (keuze.has('nieuw')) acties.start();
+else if (keuze.has('verder') && spel && spel.fase !== 'einde') acties.verder();
+else teken();
