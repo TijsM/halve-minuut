@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/sofia-xcond.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main id="app"></main>
@@ -28,8 +28,8 @@
     <li>Gooi de dobbelsteen: veeg, tik of schud. Je gooit 0 (een ring), 1 of 2: zoveel punten gaan er straks van je score af.</li>
     <li>Start de tijd en omschrijf de vijf woorden, in willekeurige volgorde. Tik een woord aan zodra je team het raadt.</li>
     <li>Niet toegestaan: (een deel van) het woord zelf zeggen, vertalen, spellen, rijmen of wijzen.</li>
-    <li>Na 30 seconden kun je de kaart nog verbeteren. Elk goed woord is een punt, min de dobbelsteen. Je zakt nooit terug.</li>
-    <li>Haalt een team de eindstreep, dan speelt iedereen de ronde nog uit. De hoogste score wint. Bij gelijkspel volgt een extra ronde.</li>
+    <li>Na 30 seconden kun je de kaart nog verbeteren. Elk goed woord is een punt, min de dobbelsteen. Je zakt nooit terug. Verkeerd genoteerd? Tik op ‘Vorige aanpassen’.</li>
+    <li>Haalt een team de eindstreep, dan speelt iedereen de ronde nog uit. De hoogste score wint. Staan er teams gelijk, dan spelen zij een extra ronde.</li>
   </ol>
   <form method="dialog"><button class="knop">Sluiten</button></form>
 </dialog>
@@ -45,8 +45,14 @@
   <form method="dialog"><button class="knop">Sluiten</button></form>
 </dialog>
 
-<script src="woorden.js?v=2"></script>
-<script src="dobbelsteen.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<dialog id="stoppen" aria-labelledby="stoppen-titel">
+  <h2 id="stoppen-titel" tabindex="-1" autofocus>Lopend spel stoppen?</h2>
+  <p>De tussenstand gaat verloren: <b id="stop-stand"></b></p>
+  <form method="dialog"><button class="knop" value="">Terug</button><button class="knop stil" value="nieuw">Stoppen en nieuw spel starten</button></form>
+</dialog>
+
+<script src="woorden.js?v=3"></script>
+<script src="dobbelsteen.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

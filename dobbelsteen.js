@@ -7,7 +7,7 @@ const Steen = (() => {
     { n: [1, 0, 0], w: 1, css: 'rotateY(90deg)' }, { n: [-1, 0, 0], w: 1, css: 'rotateY(-90deg)' },
     { n: [0, 1, 0], w: 2, css: 'rotateX(-90deg)' }, { n: [0, -1, 0], w: 2, css: 'rotateX(90deg)' }
   ];
-  const ZWAARTE = 2400, LICHT = [-.35, -.5, .79], KANTEL = 32 * Math.PI / 180;
+  const ZWAARTE = 2000, LICHT = [-.35, -.5, .79], KANTEL = 32 * Math.PI / 180;
   const wissel = a => (Math.random() * 2 - 1) * a;
   const klem = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -37,7 +37,7 @@ const Steen = (() => {
     let v = Math.hypot(vx, vy);
     if (v < 350) { const h = Math.random() * Math.PI * 2; v = 700 + Math.random() * 500; vx = Math.cos(h) * v; vy = Math.sin(h) * v; }
     const f = Math.min(1, 2200 / v);
-    s.vx = vx * f; s.vy = vy * f; s.vz = 750 + Math.random() * 250;
+    s.vx = vx * f; s.vy = vy * f; s.vz = (560 + Math.random() * 180) * Math.sqrt(s.r / 48);
     s.w = [-s.vy / s.r * .5 + wissel(14), s.vx / s.r * .5 + wissel(14), wissel(8)];
     s.t = 0; s.val = null; s.klaar = false;
   }
@@ -93,7 +93,14 @@ const Steen = (() => {
     }</div></div>`;
     const kubus = tafel.querySelector('.kubus'), schaduw = tafel.querySelector('.schaduw');
     const vlakken = [...tafel.querySelectorAll('.zijde')], kernen = [...tafel.querySelectorAll('.kern')];
-    const s = nieuw(kubus.offsetWidth / 2);
+    const s = nieuw(48);
+    function pas() { // grootte volgt de beschikbare hoogte
+      const maat = klem(tafel.clientHeight * .4, 48, 96);
+      tafel.style.setProperty('--maat', maat + 'px');
+      s.z *= maat / 2 / s.r; s.r = maat / 2;
+      const [bx, by] = grens(); s.x = klem(s.x, -bx, bx); s.y = klem(s.y, -by, by);
+      if (stand === 'klaar' || rustig) toon();
+    }
     let stand = 'zweef', vorig, rest = 0, greep = null, frame;
 
     const grens = () => [Math.max(0, tafel.clientWidth / 2 - s.r * 1.5), Math.max(0, tafel.clientHeight / 2 / Math.cos(KANTEL) - s.r * 1.35)];
@@ -128,7 +135,7 @@ const Steen = (() => {
         const doel = vast ? greep : { x: 0, y: 0 };
         const x = s.x, y = s.y;
         s.x += (klem(doel.x, -bx, bx) - s.x) * k; s.y += (klem(doel.y, -by, by) - s.y) * k;
-        s.z += (s.r * (vast ? 2.6 : 1.9 + .18 * Math.sin(nu / 450)) - s.z) * k;
+        s.z += (s.r * (vast ? 2.3 : 1.9 + .18 * Math.sin(nu / 450)) - s.z) * k;
         const w = vast ? [-(s.y - y) / s.r * .9, (s.x - x) / s.r * .9, 0] : [.5 * dt, .8 * dt, .15 * dt];
         const hoek = Math.hypot(...w);
         if (hoek) s.q = norm(maal(rond(w, hoek), s.q));
@@ -165,10 +172,11 @@ const Steen = (() => {
     });
     tafel.addEventListener('pointercancel', () => { if (stand === 'vast') { stand = 'zweef'; tafel.classList.remove('vast'); } });
 
+    pas();
     if (waarde !== null) rust(waarde);
     else if (rustig) { s.z = s.r * 1.6; toon(); }
     else frame = requestAnimationFrame(lus);
-    return { gooi, stop: () => cancelAnimationFrame(frame) };
+    return { gooi, pas, stop: () => cancelAnimationFrame(frame) };
   }
 
   return { maak, nieuw, lanceer, stap, boven };

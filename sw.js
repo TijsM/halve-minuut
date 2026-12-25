@@ -1,7 +1,7 @@
 // Alles komt uit de cache, dus het spel start altijd zonder internet. Bij het openen kijkt de
 // service worker op de achtergrond of er iets gewijzigd is. Pas als álle bestanden binnen zijn
 // wordt de cache vervangen, zodat oude en nieuwe bestanden nooit door elkaar lopen.
-const CACHE = 'halve-minuut-2';
+const CACHE = 'halve-minuut-3';
 const BESTANDEN = ['./', 'style.css', 'woorden.js', 'dobbelsteen.js', 'app.js', 'manifest.webmanifest',
   'fonts/sofia-sans.woff2', 'fonts/sofia-xcond.woff2',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png'];
