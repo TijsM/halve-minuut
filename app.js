@@ -42,7 +42,8 @@ function trekKaart() {
   while (gekozen.length < 5) {
     const nieuw = cats.filter(c => !gekozen.includes(c));
     const licht = gekozen.filter(c => NAMEN.includes(c.id)).length < 2 ? nieuw : nieuw.filter(c => !NAMEN.includes(c.id));
-    gekozen.push(kies(licht.length ? licht : nieuw.length ? nieuw : cats));
+    // Grote categorieën wegen zwaarder: zo heeft elk woord ongeveer evenveel kans.
+    gekozen.push(kies((licht.length ? licht : nieuw.length ? nieuw : cats).flatMap(c => c.woorden.map(() => c))));
   }
   const kaart = [];
   for (const c of gekozen) {
